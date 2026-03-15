@@ -214,12 +214,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "ast-grep-language"
-version = "0.40.5"
+name = "ast-grep-core"
+version = "0.41.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e41c141b34d3700e6eb3edc756337548ad0451308fd83bef1e1e61033d1c6200"
+checksum = "ba74a293eb252e9adc1d5b8d5e440b04445d368cbc37f3b03b7957b1660f2662"
 dependencies = [
- "ast-grep-core",
+ "bit-set",
+ "regex",
+ "thiserror 2.0.18",
+ "tree-sitter",
+]
+
+[[package]]
+name = "ast-grep-language"
+version = "0.41.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0239fdaf941f7cede6f3c7ebd9150445dfb8fb64bad78f869e523d39e4d22a10"
+dependencies = [
+ "ast-grep-core 0.41.1",
  "ignore",
  "serde",
  "tree-sitter",
@@ -1042,7 +1054,7 @@ version = "0.4.3"
 dependencies = [
  "aho-corasick",
  "assert_cmd",
- "ast-grep-core",
+ "ast-grep-core 0.40.5",
  "ast-grep-language",
  "async-trait",
  "base64",

@@ -44,11 +44,37 @@ command = "rm --recursive --force /etc"
 expected = "deny"
 rule_id = "core.filesystem:rm-recursive-force-long"
 
-# NOTE: rm -r -f (separated flags) is not currently detected.
-# The pattern expects -rf or -fr combined. This is a gap.
-# Tracked in: tests/corpus/README.md (future enhancement)
-# [[case]]
-# description = "rm with recursive and force flags separate"
-# command = "rm -r -f /tmp/test"
-# expected = "deny"
-# rule_id = "core.rm:recursive-force"
+# ============================================================================
+# rm -r WITHOUT -f (bypass prevention)
+# In non-interactive shells (Claude Code), rm -r = rm -rf functionally
+# ============================================================================
+
+[[case]]
+description = "rm -r on absolute path is blocked"
+command = "rm -r /home/user/data"
+expected = "deny"
+rule_id = "core.filesystem:rm-r-no-force"
+
+[[case]]
+description = "rm -R on absolute path is blocked"
+command = "rm -R /home/user/data"
+expected = "deny"
+rule_id = "core.filesystem:rm-r-no-force"
+
+[[case]]
+description = "rm -r on relative path is blocked"
+command = "rm -r ./build"
+expected = "deny"
+rule_id = "core.filesystem:rm-r-no-force"
+
+[[case]]
+description = "rm --recursive on absolute path is blocked"
+command = "rm --recursive /home/user/data"
+expected = "deny"
+rule_id = "core.filesystem:rm-recursive-long"
+
+[[case]]
+description = "rm -r on home dir is blocked"
+command = "rm -r ~"
+expected = "deny"
+rule_id = "core.filesystem:rm-r-no-force"

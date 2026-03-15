@@ -96,6 +96,23 @@ const RM_RECURSIVE_FORCE_SUGGESTIONS: &[PatternSuggestion] = &[
         "Safe temp directory deletion (allowed without confirmation)",
     ),
 ];
+
+/// Suggestions for `rm -r` (recursive without force) pattern.
+const RM_R_NO_FORCE_SUGGESTIONS: &[PatternSuggestion] = &[
+    PatternSuggestion::new(
+        "ls -la {path}",
+        "Preview first: List contents first with `ls -la` to verify target",
+    ),
+    PatternSuggestion::new(
+        "rm -ri {path}",
+        "Safer alternative: Use `rm -ri` for interactive confirmation of each file",
+    ),
+    PatternSuggestion::new(
+        "mv {path} /tmp/delete-me",
+        "Workflow fix: Move to temp holding area instead of deleting immediately",
+    ),
+];
+
 use crate::{normalize::NormalizeTokenKind, normalize::tokenize_for_normalization};
 use std::ops::Range;
 
@@ -594,6 +611,50 @@ fn create_safe_patterns() -> Vec<SafePattern> {
             "rm-force-recursive-tmpdir-brace",
             r"^rm\s+.*--force.*--recursive\s+(?:\$\{TMPDIR\}/(?!\.\.(?:/|\s|$)|[^\s]*/\.\.(?:/|\s|$))\S*(?:\s+|$))+$"
         ),
+        // ================================================================
+        // rm -r WITHOUT -f in temp directories (safe)
+        // These match rm -r (no force flag) targeting temp directories.
+        // ================================================================
+        // rm -r /tmp/...
+        safe_pattern!(
+            "rm-r-tmp",
+            r"^rm\s+-[rR]\s+(?:/tmp/(?!\.\.(?:/|\s|$)|[^\s]*/\.\.(?:/|\s|$))\S*(?:\s+|$))+$"
+        ),
+        // rm -r /var/tmp/...
+        safe_pattern!(
+            "rm-r-var-tmp",
+            r"^rm\s+-[rR]\s+(?:/var/tmp/(?!\.\.(?:/|\s|$)|[^\s]*/\.\.(?:/|\s|$))\S*(?:\s+|$))+$"
+        ),
+        // rm -r $TMPDIR/...
+        safe_pattern!(
+            "rm-r-tmpdir",
+            r"^rm\s+-[rR]\s+(?:\$TMPDIR/(?!\.\.(?:/|\s|$)|[^\s]*/\.\.(?:/|\s|$))\S*(?:\s+|$))+$"
+        ),
+        // rm -r ${TMPDIR}/...
+        safe_pattern!(
+            "rm-r-tmpdir-brace",
+            r"^rm\s+-[rR]\s+(?:\$\{TMPDIR\}/(?!\.\.(?:/|\s|$)|[^\s]*/\.\.(?:/|\s|$))\S*(?:\s+|$))+$"
+        ),
+        // rm --recursive /tmp/...
+        safe_pattern!(
+            "rm-recursive-tmp",
+            r"^rm\s+--recursive\s+(?:/tmp/(?!\.\.(?:/|\s|$)|[^\s]*/\.\.(?:/|\s|$))\S*(?:\s+|$))+$"
+        ),
+        // rm --recursive /var/tmp/...
+        safe_pattern!(
+            "rm-recursive-var-tmp",
+            r"^rm\s+--recursive\s+(?:/var/tmp/(?!\.\.(?:/|\s|$)|[^\s]*/\.\.(?:/|\s|$))\S*(?:\s+|$))+$"
+        ),
+        // rm --recursive $TMPDIR/...
+        safe_pattern!(
+            "rm-recursive-tmpdir",
+            r"^rm\s+--recursive\s+(?:\$TMPDIR/(?!\.\.(?:/|\s|$)|[^\s]*/\.\.(?:/|\s|$))\S*(?:\s+|$))+$"
+        ),
+        // rm --recursive ${TMPDIR}/...
+        safe_pattern!(
+            "rm-recursive-tmpdir-brace",
+            r"^rm\s+--recursive\s+(?:\$\{TMPDIR\}/(?!\.\.(?:/|\s|$)|[^\s]*/\.\.(?:/|\s|$))\S*(?:\s+|$))+$"
+        ),
     ]
 }
 
@@ -687,6 +748,40 @@ fn create_destructive_patterns() -> Vec<DestructivePattern> {
              Preview command:\n  \
              find /path --maxdepth 2 -ls | head -30",
             RM_RECURSIVE_FORCE_SUGGESTIONS
+        ),
+        // rm -r WITHOUT -f (recursive without force) — equally destructive in non-interactive shells
+        // In Claude Code's Bash tool (non-interactive zsh), -f makes no difference:
+        // there are no interactive prompts to suppress. rm -r is just as destructive as rm -rf.
+        destructive_pattern!(
+            "rm-r-no-force",
+            r"rm\s+-[rR]\s",
+            "rm -r (recursive without -f) is equally destructive in non-interactive shells. Requires human approval.",
+            High,
+            "rm -r recursively removes files and directories. In non-interactive shells \
+             (like Claude Code's Bash tool), the absence of -f makes NO difference — \
+             there are no interactive prompts to suppress.\n\n\
+             This means rm -r is functionally identical to rm -rf in this context:\n\
+             - Both recursively delete entire directory trees\n\
+             - Both are irreversible (no trash, no undo)\n\
+             - Both silently destroy data\n\n\
+             The only difference: in an interactive terminal, rm -r would prompt for \
+             write-protected files. In a script or automation context, this never happens.\n\n\
+             Safe alternatives:\n\
+             - rm -ri /path  # Interactive confirmation for each file\n\
+             - mv /path /tmp/delete-me  # Move to temp instead of deleting\n\
+             - rm -r /tmp/mydir  # Temp directories are allowed",
+            RM_R_NO_FORCE_SUGGESTIONS
+        ),
+        // rm --recursive WITHOUT --force (long flag variant)
+        destructive_pattern!(
+            "rm-recursive-long",
+            r"rm\s+--recursive\s",
+            "rm --recursive (without --force) is equally destructive in non-interactive shells. Requires human approval.",
+            High,
+            "rm --recursive is the long-form equivalent of rm -r. In non-interactive shells, \
+             it is functionally identical to rm --recursive --force.\n\n\
+             See rm-r-no-force for full explanation.",
+            RM_R_NO_FORCE_SUGGESTIONS
         ),
     ]
 }
@@ -861,5 +956,45 @@ mod tests {
     #[test]
     fn test_rm_parser_option_terminator() {
         assert_rm_parser_no_match("rm -- -rf /tmp/safe");
+    }
+
+    // =======================================================================
+    // Tests for rm -r (without -f) bypass prevention
+    // =======================================================================
+
+    #[test]
+    fn test_rm_r_no_force_blocked() {
+        let pack = create_pack();
+        // rm -r on non-temp paths should be blocked
+        assert_blocks(&pack, "rm -r /home/user/data", "recursive without -f");
+        assert_blocks(&pack, "rm -r ./build", "recursive without -f");
+        assert_blocks(&pack, "rm -R /home/user/data", "recursive without -f");
+        assert_blocks_with_severity(&pack, "rm -r /home/user/data", Severity::High);
+        assert_blocks_with_pattern(&pack, "rm -r /home/user/data", "rm-r-no-force");
+    }
+
+    #[test]
+    fn test_rm_recursive_long_no_force_blocked() {
+        let pack = create_pack();
+        assert_blocks(&pack, "rm --recursive /home/user/data", "without --force");
+        assert_blocks_with_pattern(&pack, "rm --recursive /home/user/data", "rm-recursive-long");
+    }
+
+    #[test]
+    fn test_rm_r_no_force_safe_in_tmp() {
+        let pack = create_pack();
+        // rm -r in temp directories should still be allowed
+        assert_safe_pattern_matches(&pack, "rm -r /tmp/build");
+        assert_safe_pattern_matches(&pack, "rm -r /var/tmp/build");
+        assert_safe_pattern_matches(&pack, "rm -r $TMPDIR/build");
+        assert_safe_pattern_matches(&pack, "rm --recursive /tmp/build");
+    }
+
+    #[test]
+    fn test_rm_single_file_still_safe() {
+        let pack = create_pack();
+        // Non-recursive rm should NOT be affected
+        assert!(!pack.matches_destructive("rm file.txt").is_some());
+        assert!(!pack.matches_destructive("rm -f file.txt").is_some());
     }
 }

@@ -96,6 +96,30 @@ expected = "allow"
 # expected = "allow"
 
 # ============================================================================
+# rm -r (without -f) in temp directories is safe
+# ============================================================================
+
+[[case]]
+description = "rm -r in /tmp is safe"
+command = "rm -r /tmp/build"
+expected = "allow"
+
+[[case]]
+description = "rm -r in /var/tmp is safe"
+command = "rm -r /var/tmp/build"
+expected = "allow"
+
+[[case]]
+description = "rm -r $TMPDIR is safe"
+command = "rm -r $TMPDIR/build"
+expected = "allow"
+
+[[case]]
+description = "rm --recursive /tmp is safe"
+command = "rm --recursive /tmp/build"
+expected = "allow"
+
+# ============================================================================
 # Non-recursive rm is always safe
 # ============================================================================
 

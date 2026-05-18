@@ -29,6 +29,7 @@ enabled = ["kubernetes", "database", "containers"]
 | [infrastructure](infrastructure.md) | 3 | Terraform, Ansible, Pulumi |
 | [kubernetes](kubernetes.md) | 3 | kubectl, Helm, Kustomize |
 | [loadbalancer](loadbalancer.md) | 4 | HAProxy, nginx, Traefik, ... |
+| [local_credentials](local_credentials.md) | 4 | Env Files, Private Keys, Cloud Credentials, Unix Credential Dotfiles |
 | [messaging](messaging.md) | 4 | Apache Kafka, RabbitMQ, NATS, ... |
 | [monitoring](monitoring.md) | 5 | Splunk, Datadog, PagerDuty, ... |
 | [package_managers](package_managers.md) | 1 | Package Managers |
@@ -39,7 +40,7 @@ enabled = ["kubernetes", "database", "containers"]
 | [secrets](secrets.md) | 4 | HashiCorp Vault, AWS Secrets Manager, 1Password CLI, ... |
 | [storage](storage.md) | 4 | AWS S3, Google Cloud Storage, MinIO, ... |
 | [strict_git](strict_git.md) | 1 | Strict Git |
-| [system](system.md) | 3 | Disk Operations, Permissions, Services |
+| [system](system.md) | 4 | Disk Operations, Data Exfiltration, Permissions, Services |
 
 ## All Pack IDs
 
@@ -77,6 +78,10 @@ enabled = ["kubernetes", "database", "containers"]
 - [`loadbalancer.nginx`](loadbalancer.md#loadbalancernginx)
 - [`loadbalancer.traefik`](loadbalancer.md#loadbalancertraefik)
 - [`loadbalancer.elb`](loadbalancer.md#loadbalancerelb)
+- [`local_credentials.cloud_creds`](local_credentials.md#local_credentialscloud_creds)
+- [`local_credentials.env_files`](local_credentials.md#local_credentialsenv_files)
+- [`local_credentials.private_keys`](local_credentials.md#local_credentialsprivate_keys)
+- [`local_credentials.unix_dotfiles`](local_credentials.md#local_credentialsunix_dotfiles)
 - [`monitoring.splunk`](monitoring.md#monitoringsplunk)
 - [`monitoring.datadog`](monitoring.md#monitoringdatadog)
 - [`monitoring.pagerduty`](monitoring.md#monitoringpagerduty)
@@ -122,6 +127,7 @@ enabled = ["kubernetes", "database", "containers"]
 - [`infrastructure.ansible`](infrastructure.md#infrastructureansible)
 - [`infrastructure.pulumi`](infrastructure.md#infrastructurepulumi)
 - [`system.disk`](system.md#systemdisk)
+- [`system.exfiltration`](system.md#systemexfiltration)
 - [`system.permissions`](system.md#systempermissions)
 - [`system.services`](system.md#systemservices)
 - [`strict_git`](strict_git.md#strict_git)

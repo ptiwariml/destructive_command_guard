@@ -28,6 +28,7 @@ pub mod featureflags;
 pub mod infrastructure;
 pub mod kubernetes;
 pub mod loadbalancer;
+pub mod local_credentials;
 pub mod messaging;
 pub mod monitoring;
 pub mod package_managers;
@@ -795,7 +796,7 @@ impl EnabledKeywordIndex {
 
 /// Static pack entries - metadata is available without instantiating packs.
 /// Packs are built lazily on first access.
-static PACK_ENTRIES: [PackEntry; 83] = [
+static PACK_ENTRIES: [PackEntry; 88] = [
     PackEntry::new("core.git", &["git"], core::git::create_pack),
     PackEntry::new(
         "core.filesystem",
@@ -1160,6 +1161,64 @@ static PACK_ENTRIES: [PackEntry; 83] = [
         &["kustomize"],
         kubernetes::kustomize::create_pack,
     ),
+    PackEntry::new(
+        "local_credentials.cloud_creds",
+        &[
+            ".aws/",
+            ".azure/",
+            "gcloud",
+            ".kube/",
+            ".docker/",
+            "accessTokens",
+            "kubeconfig",
+        ],
+        local_credentials::cloud_creds::create_pack,
+    ),
+    PackEntry::new(
+        "local_credentials.env_files",
+        &[".env", "env", ".envrc", "envrc"],
+        local_credentials::env_files::create_pack,
+    ),
+    PackEntry::new(
+        "local_credentials.private_keys",
+        &[
+            "id_rsa",
+            "id_ed25519",
+            "id_ecdsa",
+            "id_dsa",
+            ".pem",
+            ".key",
+            ".p12",
+            ".pfx",
+            ".keystore",
+            ".jks",
+            "authorized_keys",
+        ],
+        local_credentials::private_keys::create_pack,
+    ),
+    PackEntry::new(
+        "local_credentials.unix_dotfiles",
+        &[
+            ".netrc",
+            ".npmrc",
+            ".pypirc",
+            ".gem/",
+            ".vault-token",
+            "pgpass",
+            ".my.cnf",
+            "htpasswd",
+            "credentials.json",
+            "secrets.",
+            "service-account",
+            ".gitconfig",
+            ".curlrc",
+            "database.json",
+            "database.yml",
+            ".ssh/known_hosts",
+            "known_hosts",
+        ],
+        local_credentials::unix_dotfiles::create_pack,
+    ),
     PackEntry::new("cloud.aws", &["aws"], cloud::aws::create_pack),
     PackEntry::new(
         "cloud.gcp",
@@ -1230,6 +1289,29 @@ static PACK_ENTRIES: [PackEntry; 83] = [
             "lvconvert",
         ],
         system::disk::create_pack,
+    ),
+    PackEntry::new(
+        "system.exfiltration",
+        &[
+            "curl",
+            "wget",
+            "scp",
+            "rsync",
+            "nc",
+            "ncat",
+            "netcat",
+            "printenv",
+            "env",
+            "echo",
+            "printf",
+            "tar",
+            "zip",
+            "base64",
+            "/proc/",
+            "grep",
+            ":()",
+        ],
+        system::exfiltration::create_pack,
     ),
     PackEntry::new(
         "system.permissions",

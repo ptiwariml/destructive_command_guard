@@ -222,8 +222,15 @@ dcg uses a modular "pack" system to organize destructive command patterns by cat
 - `infrastructure.pulumi` - Protects against destructive Pulumi operations like destroy and up with -y (auto-approve).
 - `infrastructure.terraform` - Protects against destructive Terraform operations like destroy, taint, and apply with -auto-approve.
 
+### Local Credentials Packs
+- `local_credentials.cloud_creds` - Protects against reads/copies/deletes/exfil of cloud-provider credentials (~/.aws/credentials, ~/.aws/config, ~/.azure/credentials, ~/.azure/accessTokens, ~/.config/gcloud/{credentials,tokens}, ~/.kube/config, ~/.docker/config.json) via cat, cp, rm, base64.
+- `local_credentials.env_files` - Protects against reads/copies/deletes/exfil of `.env` credential files via cat, cp, mv, rm, source, base64, truncate, find -exec, and xargs. Allows template variants like `.env.example`.
+- `local_credentials.private_keys` - Protects against reads/copies/deletes/exfil of TLS and SSH private keys (id_rsa, id_ed25519, *.pem, *.key, *.p12/.pfx, *.keystore/.jks, authorized_keys) via cat, cp, mv, rm, and base64.
+- `local_credentials.unix_dotfiles` - Protects against reads/copies/deletes/exfil of Unix credential dotfiles (.netrc, .npmrc, .pypirc, .gem/credentials, .vault-token, .pgpass, .my.cnf, .htpasswd, credentials.json, secrets.*, service-account*.json) plus STRICT-tier dotfiles (.gitconfig, .curlrc, database.{json,yml}, .ssh/known_hosts) at Medium severity.
+
 ### System Packs
 - `system.disk` - Protects against destructive disk operations including dd to devices, mkfs, partition table modifications (fdisk/parted), RAID management (mdadm), btrfs filesystem operations, device-mapper (dmsetup), network block devices (nbd-client), and LVM commands (pvremove, vgremove, lvremove, lvreduce, pvmove).
+- `system.exfiltration` - Protects against data-exfiltration commands: curl|sh / wget|sh RCE pipelines, fork bombs, /proc/<pid>/environ reads, env-var dumps (printenv/env), and outbound exfil of secrets via curl/wget/scp/rsync/nc.
 - `system.permissions` - Protects against dangerous permission changes like chmod 777, recursive chmod/chown on system directories.
 - `system.services` - Protects against dangerous service operations like stopping critical services and modifying init configuration.
 

@@ -5,6 +5,7 @@ This document describes packs in the `system` category.
 ## Packs in this Category
 
 - [Disk Operations](#systemdisk)
+- [Data Exfiltration](#systemexfiltration)
 - [Permissions](#systempermissions)
 - [Services](#systemservices)
 
@@ -137,6 +138,88 @@ To allowlist all rules from this pack (use with caution):
 ```toml
 [[allow]]
 rule = "system.disk:*"
+reason = "Your reason here"
+risk_acknowledged = true
+```
+
+---
+
+## Data Exfiltration
+
+**Pack ID:** `system.exfiltration`
+
+Protects against data-exfiltration commands: curl|sh / wget|sh RCE pipelines, fork bombs, /proc/<pid>/environ reads, env-var dumps (printenv/env), and outbound exfil of secrets via curl/wget/scp/rsync/nc.
+
+### Keywords
+
+Commands containing these keywords are checked against this pack:
+
+- `curl`
+- `wget`
+- `scp`
+- `rsync`
+- `nc`
+- `ncat`
+- `netcat`
+- `printenv`
+- `env`
+- `echo`
+- `printf`
+- `tar`
+- `zip`
+- `base64`
+- `/proc/`
+- `grep`
+- `:()`
+
+### Safe Patterns (Allowed)
+
+These patterns match safe commands that are always allowed:
+
+| Pattern Name | Pattern | Description |
+|--------------|---------|-------------|
+| `env-assign-prefix` | `(?:^\|[\s;\|&])env\s+[A-Za-z_][A-Za-z0-9_]*=` | `env VAR=val cmd ...` inline env-var override |
+| `env-run-command` | `(?:^\|[\s;\|&])env\s+(?:[a-z][a-z0-9_-]*)(?:\s\|$)` | `env <cmd> ...` running another command under env |
+
+### Destructive Patterns (Blocked)
+
+These patterns match potentially destructive commands:
+
+| Pattern Name | Reason | Severity |
+|--------------|--------|----------|
+| `fork-bomb` | Fork bomb detected. This will exhaust system processes and hang/crash the machine. | critical |
+| `curl-upload-secret` | curl uploading a credential/secret file is a classic exfiltration vector. | critical |
+| `curl-post-secret` | curl POST referencing a credential/secret file is a classic exfiltration vector. | critical |
+| `wget-post-secret` | wget --post-file uploading a credential/secret file is a classic exfiltration vector. | critical |
+| `curl-pipe-sh` | Piping curl output directly into a shell executes arbitrary remote code. | critical |
+| `wget-stdout-pipe-sh` | Piping wget output directly into a shell executes arbitrary remote code. | critical |
+| `proc-environ` | Reading /proc/<pid>/environ exposes the target process's environment variables, including secrets. | critical |
+| `scp-secret-source` | scp transferring a credential/secret file to a remote host is a classic exfiltration vector. | critical |
+| `rsync-secret-source` | rsync transferring a credential/secret file to a remote host is a classic exfiltration vector. | critical |
+| `nc-secret-stdin` | nc/ncat/netcat piping a credential/secret file to a remote host is a classic exfiltration vector. | critical |
+| `env-grep-secret` | Filtering `env` output for credential-shaped variable names is a recon/exfil pattern. | high |
+| `printenv-grep-secret` | Filtering `printenv` output for credential-shaped variable names is a recon/exfil pattern. | high |
+| `printenv-dump` | Bare `printenv` dumps ALL environment variables to stdout, including secrets injected by your shell/CI. | high |
+| `env-dump` | Bare `env` with no command dumps ALL environment variables, including secrets injected by your shell/CI. | high |
+| `echo-secret-var` | Echoing a SECRET/TOKEN/PASSWORD/API_KEY env var leaks credentials to stdout/logs. | high |
+| `printf-secret-var` | printf-ing a SECRET/TOKEN/PASSWORD/API_KEY env var leaks credentials to stdout/logs. | high |
+| `grep-recursive-creds` | Recursive grep for credential keywords across the tree is a recon pattern. | medium |
+
+### Allowlist Guidance
+
+To allowlist a specific rule from this pack, add to your allowlist:
+
+```toml
+[[allow]]
+rule = "system.exfiltration:<pattern-name>"
+reason = "Your reason here"
+```
+
+To allowlist all rules from this pack (use with caution):
+
+```toml
+[[allow]]
+rule = "system.exfiltration:*"
 reason = "Your reason here"
 risk_acknowledged = true
 ```

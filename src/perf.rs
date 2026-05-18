@@ -151,15 +151,23 @@ impl Deadline {
     }
 
     /// Check if the deadline has been exceeded.
+    ///
+    /// Uses `>=` so a `Duration::ZERO` deadline is immediately exceeded — a strict `>`
+    /// flakes when `Instant::now()` returns the same value twice on fast hardware.
     #[must_use]
     pub fn is_exceeded(&self) -> bool {
-        self.start.elapsed() > self.max_duration
+        self.start.elapsed() >= self.max_duration
     }
 
     /// Get the remaining time before the deadline, or None if exceeded.
     #[must_use]
     pub fn remaining(&self) -> Option<Duration> {
-        self.max_duration.checked_sub(self.start.elapsed())
+        let elapsed = self.start.elapsed();
+        if elapsed >= self.max_duration {
+            None
+        } else {
+            Some(self.max_duration.saturating_sub(elapsed))
+        }
     }
 
     /// Get the elapsed time since the deadline started.

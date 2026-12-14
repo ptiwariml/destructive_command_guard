@@ -1283,6 +1283,13 @@ fn strip_env(command: &str) -> Option<(String, StrippedWrapper)> {
         // Just "env" with no args - don't strip (it prints environment)
         return None;
     }
+    if rest.starts_with(['|', ';', '&', ')']) {
+        // `env | grep TOKEN`, `env; ls`, `env && x`: a control operator ends
+        // the env command, so env runs nothing and prints the environment.
+        // Stripping it as a wrapper left `| grep TOKEN` as the "command" and
+        // hid the bare dump from every pack.
+        return None;
+    }
 
     let bytes = rest.as_bytes();
     let mut idx = 0;
@@ -6809,6 +6816,16 @@ mod tests {
     fn test_env_alone() {
         let result = strip_wrapper_prefixes("env");
         assert!(!result.was_normalized());
+    }
+
+    #[test]
+    fn test_env_followed_by_control_operator_is_not_a_wrapper() {
+        // A bare env ended by a control operator runs nothing: it prints the
+        // environment, so there is no wrapped command to strip down to.
+        for command in ["env | grep TOKEN", "env; ls", "env && true", "env |& cat"] {
+            let result = strip_wrapper_prefixes(command);
+            assert!(!result.was_normalized(), "{command:?} was stripped");
+        }
     }
 
     #[test]

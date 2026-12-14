@@ -6034,6 +6034,8 @@ verbose = false
 #   system.permissions    - Dangerous permission changes
 #   system.services       - Service management commands
 #   system.processes      - Pattern/tree/broadcast kills: pkill, killall, kill -1 (opt-in)
+#   system.exfiltration   - Env dumps, secret-file uploads, /dev/tcp reverse shells (opt-in)
+#   local_credentials     - Reads/copies/deletes of .env, private keys, cloud creds, dotfiles (opt-in)
 #   strict_git            - Extra paranoid git protections
 #   package_managers      - npm unpublish, cargo yank, etc.
 

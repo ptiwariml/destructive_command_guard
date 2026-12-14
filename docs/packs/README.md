@@ -30,6 +30,7 @@ enabled = ["kubernetes", "database", "containers"]
 | [infrastructure](infrastructure.md) | 4 | Terraform, Ansible, Pulumi, ... |
 | [kubernetes](kubernetes.md) | 3 | kubectl, Helm, Kustomize |
 | [loadbalancer](loadbalancer.md) | 4 | HAProxy, nginx, Traefik, ... |
+| [local_credentials](local_credentials.md) | 4 | Cloud Credentials, Env Files, Private Keys, ... |
 | [messaging](messaging.md) | 4 | Apache Kafka, RabbitMQ, NATS, ... |
 | [monitoring](monitoring.md) | 5 | Splunk, Datadog, PagerDuty, ... |
 | [package_managers](package_managers.md) | 1 | Package Managers |
@@ -41,7 +42,7 @@ enabled = ["kubernetes", "database", "containers"]
 | [secrets](secrets.md) | 5 | HashiCorp Vault, AWS Secrets Manager, 1Password CLI, ... |
 | [storage](storage.md) | 4 | AWS S3, Google Cloud Storage, MinIO, ... |
 | [strict_git](strict_git.md) | 1 | Strict Git |
-| [system](system.md) | 4 | Disk Operations, Permissions, Services, ... |
+| [system](system.md) | 5 | Disk Operations, Permissions, Services, ... |
 | [windows](windows.md) | 4 | Windows Filesystem, Windows Disk & System, Windows Misc (registry/accounts/wsl), ... |
 
 ## All Pack IDs
@@ -138,6 +139,11 @@ enabled = ["kubernetes", "database", "containers"]
 - [`system.permissions`](system.md#systempermissions)
 - [`system.services`](system.md#systemservices)
 - [`system.processes`](system.md#systemprocesses)
+- [`system.exfiltration`](system.md#systemexfiltration)
+- [`local_credentials.cloud_creds`](local_credentials.md#local_credentialscloud_creds)
+- [`local_credentials.env_files`](local_credentials.md#local_credentialsenv_files)
+- [`local_credentials.private_keys`](local_credentials.md#local_credentialsprivate_keys)
+- [`local_credentials.unix_dotfiles`](local_credentials.md#local_credentialsunix_dotfiles)
 - [`strict_git`](strict_git.md#strict_git)
 - [`package_managers`](package_managers.md#package_managers)
 - [`windows.filesystem`](windows.md#windowsfilesystem)

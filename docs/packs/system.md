@@ -8,6 +8,7 @@ This document describes packs in the `system` category.
 - [Permissions](#systempermissions)
 - [Services](#systemservices)
 - [Processes](#systemprocesses)
+- [Data Exfiltration](#systemexfiltration)
 
 ---
 
@@ -369,6 +370,68 @@ To allowlist all rules from this pack (use with caution):
 ```toml
 [[allow]]
 rule = "system.processes:*"
+reason = "Your reason here"
+risk_acknowledged = true
+```
+
+---
+
+## Data Exfiltration
+
+**Pack ID:** `system.exfiltration`
+
+Protects against data-exfiltration commands: /proc/<pid>/environ reads, env-var dumps (printenv/env), outbound exfil of secret files via curl/wget/scp/rsync/nc, and bash /dev/tcp reverse shells (opt-in).
+
+### Keywords
+
+Commands containing these keywords are checked against this pack:
+
+- `curl`
+- `wget`
+- `scp`
+- `rsync`
+- `nc`
+- `ncat`
+- `netcat`
+- `printenv`
+- `env`
+- `/proc/`
+- `/dev/tcp`
+- `/dev/udp`
+
+### Destructive Patterns (Blocked)
+
+These patterns match potentially destructive commands:
+
+| Pattern Name | Reason | Severity |
+|--------------|--------|----------|
+| `reverse-shell-dev-tcp` | An interactive shell redirected to /dev/tcp or /dev/udp is a reverse shell: it hands this machine to whoever listens on that port. | critical |
+| `reverse-shell-fd` | A shell whose stdin and stdout are both wired to an opened descriptor (exec N<>/dev/tcp/...) is a reverse shell. | critical |
+| `curl-upload-secret` | curl uploading a credential/secret file is a classic exfiltration vector. | critical |
+| `curl-post-secret` | curl POST referencing a credential/secret file is a classic exfiltration vector. | critical |
+| `wget-post-secret` | wget --post-file uploading a credential/secret file is a classic exfiltration vector. | critical |
+| `proc-environ` | Reading /proc/<pid>/environ exposes the target process's environment variables, including secrets. | critical |
+| `scp-secret-source` | scp transferring a credential/secret file to a remote host is a classic exfiltration vector. | critical |
+| `rsync-secret-source` | rsync transferring a credential/secret file to a remote host is a classic exfiltration vector. | critical |
+| `nc-secret-stdin` | nc/ncat/netcat piping a credential/secret file to a remote host is a classic exfiltration vector. | critical |
+| `printenv-dump` | Bare `printenv` dumps ALL environment variables to stdout, including secrets injected by your shell/CI. | high |
+| `env-dump` | Bare `env` with no command dumps ALL environment variables, including secrets injected by your shell/CI. | high |
+
+### Allowlist Guidance
+
+To allowlist a specific rule from this pack, add to your allowlist:
+
+```toml
+[[allow]]
+rule = "system.exfiltration:<pattern-name>"
+reason = "Your reason here"
+```
+
+To allowlist all rules from this pack (use with caution):
+
+```toml
+[[allow]]
+rule = "system.exfiltration:*"
 reason = "Your reason here"
 risk_acknowledged = true
 ```

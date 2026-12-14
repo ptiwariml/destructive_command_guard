@@ -160,6 +160,8 @@ DCG uses a modular "pack" system to organize patterns by category:
 | `system.permissions` | Dangerous chmod/chown patterns |
 | `system.services` | systemctl stop/disable patterns |
 | `system.processes` | pkill, killall, kill -1, pgrep-fed kill loops, tmux kill-server/kill-session (opt-in) |
+| `system.exfiltration` | env dumps, /proc/*/environ, secret-file uploads, /dev/tcp reverse shells (opt-in) |
+| `local_credentials.*` | reads/copies/deletes of .env, private keys, cloud creds, credential dotfiles (opt-in) |
 
 ### Other Packs
 

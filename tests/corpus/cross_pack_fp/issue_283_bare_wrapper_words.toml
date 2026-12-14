@@ -19,6 +19,8 @@ description = "bare env prints the environment"
 command = "env"
 expected = "allow"
 issue = 283
+excluded_packs = ["system.exfiltration"]
+excluded_packs_reason = "system.exfiltration is an opt-in disclosure pack whose env-dump rule denies a bare env on purpose (it prints every secret in the environment); every other pack must still allow it"
 
 [[case]]
 description = "time wrapper over an unknown program"

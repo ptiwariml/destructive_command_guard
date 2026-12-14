@@ -29,6 +29,7 @@ pub mod featureflags;
 pub mod infrastructure;
 pub mod kubernetes;
 pub mod loadbalancer;
+pub mod local_credentials;
 pub mod messaging;
 pub mod monitoring;
 pub mod package_managers;
@@ -1705,7 +1706,7 @@ pub fn preset_members(id: &str) -> Option<&'static [&'static str]> {
 
 /// Static pack entries - metadata is available without instantiating packs.
 /// Packs are built lazily on first access.
-static PACK_ENTRIES: [PackEntry; 104] = [
+static PACK_ENTRIES: [PackEntry; 109] = [
     PackEntry::new("core.git", &["git"], core::git::create_pack),
     PackEntry::new(
         "core.filesystem",
@@ -2664,6 +2665,32 @@ static PACK_ENTRIES: [PackEntry; 104] = [
         system::processes::KEYWORDS,
         system::processes::create_pack,
     ),
+    // Opt-in. Rows share each pack's own list so the two cannot drift (#441).
+    PackEntry::new(
+        "system.exfiltration",
+        system::exfiltration::KEYWORDS,
+        system::exfiltration::create_pack,
+    ),
+    PackEntry::new(
+        "local_credentials.cloud_creds",
+        local_credentials::cloud_creds::KEYWORDS,
+        local_credentials::cloud_creds::create_pack,
+    ),
+    PackEntry::new(
+        "local_credentials.env_files",
+        local_credentials::env_files::KEYWORDS,
+        local_credentials::env_files::create_pack,
+    ),
+    PackEntry::new(
+        "local_credentials.private_keys",
+        local_credentials::private_keys::KEYWORDS,
+        local_credentials::private_keys::create_pack,
+    ),
+    PackEntry::new(
+        "local_credentials.unix_dotfiles",
+        local_credentials::unix_dotfiles::KEYWORDS,
+        local_credentials::unix_dotfiles::create_pack,
+    ),
     PackEntry::new("strict_git", &["git"], strict_git::create_pack),
     PackEntry::new(
         "package_managers",
@@ -2971,7 +2998,7 @@ impl PackRegistry {
     /// 7. **Tier 7 (database/search/messaging/backup)**: `database.*`, `search.*`, `messaging.*`, `backup.*`
     /// 8. **Tier 8 (`package_managers`)**: package manager protections
     /// 9. **Tier 9 (`strict_git`)**: extra git paranoia
-    /// 10. **Tier 10 (services)**: `cicd.*`, `email.*`, `featureflags.*`, `secrets.*`, `secret_disclosure`, `monitoring.*`, `payment.*`
+    /// 10. **Tier 10 (services)**: `cicd.*`, `email.*`, `featureflags.*`, `secrets.*`, `secret_disclosure`, `local_credentials.*`, `monitoring.*`, `payment.*`
     /// 11. **Tier 11 (windows)**: `windows.*` - native-Windows filesystem, disk, registry, PowerShell
     /// 12. **Tier 12 (egress preset)**: `careful_company_running_windows.*` - deliberately last of
     ///     the known categories so tool-specific packs claim attribution first
@@ -3017,6 +3044,11 @@ impl PackRegistry {
             "strict_git" => 9,
             "cicd" | "email" | "featureflags" | "secrets" | "secret_disclosure" | "monitoring"
             | "payment" => 10, // CI/CD + email + feature flags + secrets + monitoring + payment tooling
+            // Local credential-file disclosure is the same policy family as
+            // `secret_disclosure` (prevent disclosure, not mutation), so it
+            // shares that tier rather than falling to the unknown-category
+            // catch-all behind the Windows packs and the egress preset.
+            "local_credentials" => 10,
             // `windows` needs an explicit arm. Without one it falls to the
             // catch-all, which would put it BEHIND the preset below and hand
             // the preset attribution for commands both match (`sc delete
@@ -6660,6 +6692,8 @@ destructive_patterns:
         assert_eq!(PackRegistry::pack_tier("featureflags.launchdarkly"), 10);
         assert_eq!(PackRegistry::pack_tier("secrets.vault"), 10);
         assert_eq!(PackRegistry::pack_tier("secret_disclosure"), 10);
+        assert_eq!(PackRegistry::pack_tier("local_credentials.env_files"), 10);
+        assert_eq!(PackRegistry::pack_tier("system.exfiltration"), 2);
         assert_eq!(PackRegistry::pack_tier("monitoring.splunk"), 10);
         assert_eq!(PackRegistry::pack_tier("payment.stripe"), 10);
 
@@ -8531,9 +8565,15 @@ destructive_patterns:
                 "careful_company_running_windows.email",
                 "careful_company_running_windows.guardrails",
             ];
+            // `curl` appears in these regexes only inside a file name
+            // (`.curlrc`), never as the HTTP client; the row is gated on the
+            // read verbs instead.
+            const CLIENT_NAME_IS_A_FILE_NAME: &[&str] = &["local_credentials.unix_dotfiles"];
             let mut missing = Vec::new();
             for entry in &PACK_ENTRIES {
-                if ANCHORED_OUTSIDE_THE_URL.contains(&entry.id) {
+                if ANCHORED_OUTSIDE_THE_URL.contains(&entry.id)
+                    || CLIENT_NAME_IS_A_FILE_NAME.contains(&entry.id)
+                {
                     continue;
                 }
                 let Some(pack) = REGISTRY.get(entry.id) else {

@@ -32,6 +32,10 @@
 //! known_failing_reason = "..."    # required when known_failing = true
 //! known_failing_dialects = ["ps"] # optional; default = every dialect the
 //!                                 # case runs under
+//! excluded_packs = ["system.exfiltration"] # optional; packs left out for
+//!                                 # this case only (opt-in disclosure packs
+//!                                 # that deny the shape by design)
+//! excluded_packs_reason = "..."   # required with excluded_packs
 //! ```
 //!
 //! `known_failing` exists because this suite is expected to *find* bugs: a
@@ -84,6 +88,15 @@ struct CrossPackCase {
     known_failing_reason: Option<String>,
     #[serde(default)]
     known_failing_dialects: Option<Vec<String>>,
+    /// Packs left out of the force-enabled set for this case only. For a
+    /// benign shape that an opt-in *disclosure* pack denies by design (bare
+    /// `env` under `system.exfiltration`): every other pack is still asked,
+    /// so the case keeps its full strength against them, unlike
+    /// `known_failing`, which would tolerate a denial from any pack.
+    #[serde(default)]
+    excluded_packs: Option<Vec<String>>,
+    #[serde(default)]
+    excluded_packs_reason: Option<String>,
 }
 
 impl CrossPackCase {
@@ -172,9 +185,15 @@ struct AllPacks {
 
 impl AllPacks {
     fn new() -> Self {
+        Self::excluding(&[])
+    }
+
+    /// Every registry pack except `excluded` (a case's `excluded_packs`).
+    fn excluding(excluded: &[String]) -> Self {
         let enabled: std::collections::HashSet<String> = REGISTRY
             .all_pack_ids()
             .into_iter()
+            .filter(|id| !excluded.iter().any(|excluded| excluded == id))
             .map(str::to_string)
             .collect();
         let ordered = REGISTRY.expand_enabled_ordered(&enabled);
@@ -226,7 +245,12 @@ fn check(
     dialect_name: &str,
     dialect: ShellDialect,
 ) -> Result<(), String> {
-    let snapshot = all.eval(&case.command, dialect);
+    let snapshot = match case.excluded_packs.as_deref() {
+        Some(excluded) if !excluded.is_empty() => {
+            AllPacks::excluding(excluded).eval(&case.command, dialect)
+        }
+        _ => all.eval(&case.command, dialect),
+    };
 
     if std::env::var_os("DCG_CROSS_PACK_DUMP").is_some() {
         println!(
@@ -306,6 +330,22 @@ fn cross_pack_corpus_is_well_formed() {
             "[{file}] {}: known_failing requires known_failing_reason",
             case.description
         );
+        if let Some(excluded) = case.excluded_packs.as_ref() {
+            assert!(
+                case.excluded_packs_reason
+                    .as_deref()
+                    .is_some_and(|reason| !reason.trim().is_empty()),
+                "[{file}] {}: excluded_packs requires excluded_packs_reason",
+                case.description
+            );
+            for id in excluded {
+                assert!(
+                    REGISTRY.all_pack_ids().contains(&id.as_str()),
+                    "[{file}] {}: excluded_packs names unknown pack {id:?}",
+                    case.description
+                );
+            }
+        }
         // Panics on an unknown dialect name.
         let dialects = case_dialects(case);
         if let Some(tolerated) = case.known_failing_dialects.as_ref() {

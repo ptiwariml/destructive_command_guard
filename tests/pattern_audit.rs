@@ -1255,6 +1255,25 @@ fn test_audit_backtracking_requirements() {
             ]),
         ),
         (
+            "local_credentials.env_files",
+            HashSet::from([
+                // Template exemptions are per operand: a negative lookahead
+                // after `.env` rejects `.env.example`/`.sample`/`.template`/...
+                // so a template operand cannot shield a real `.env` operand in
+                // the same command (whole-command safe patterns did, which let
+                // `cp .env .env.example` through). Opt-in pack, gated by the
+                // `.env`/`.envrc` keywords, each lookahead bounded to one word.
+                "find-exec-cat-env",
+                "xargs-cat-env",
+                "source-env",
+                "cat-env",
+                "cp-env",
+                "mv-env",
+                "rm-env",
+                "base64-env",
+            ]),
+        ),
+        (
             "system.processes",
             HashSet::from([
                 // bd-wx2x: lookbehinds keep `kill` from matching inside
